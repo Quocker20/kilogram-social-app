@@ -1,19 +1,20 @@
 package com.kilogram.backendcore.service.impl;
 
 import com.kilogram.backendcore.dto.response.UserResponse;
-import com.kilogram.backendcore.entity.Like;
 import com.kilogram.backendcore.entity.Notification.NotificationType;
 import com.kilogram.backendcore.entity.Post;
 import com.kilogram.backendcore.entity.User;
 import com.kilogram.backendcore.entity.UserInteraction;
+import com.kilogram.backendcore.event.NotificationRequestedEvent;
+import com.kilogram.backendcore.exception.NotFoundException;
 import com.kilogram.backendcore.repository.LikeRepository;
 import com.kilogram.backendcore.repository.PostRepository;
 import com.kilogram.backendcore.repository.UserInteractionRepository;
 import com.kilogram.backendcore.repository.UserRepository;
 import com.kilogram.backendcore.service.LikeService;
-import com.kilogram.backendcore.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -28,28 +29,29 @@ public class LikeServiceImpl implements LikeService {
     private final PostRepository postRepository;
     private final UserRepository userRepository;
     private final UserInteractionRepository userInteractionRepository;
-    private final NotificationService notificationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
     public void likePost(String currentUsername, String postId) {
         User user = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
-        Post postProxy = postRepository.getReferenceById(postId);
+        lockActivePost(postId);
 
-        if (likeRepository.existsByPostIdAndUserId(postId, user.getId())) {
+        // Atomic idempotent insert: 1 = row created, 0 = already liked (no-op, no counter change)
+        if (likeRepository.insertIgnore(postId, user.getId()) == 0) {
             return;
         }
 
-        Like like = Like.builder().post(postProxy).user(user).build();
-        likeRepository.save(like);
+        Post postProxy = postRepository.getReferenceById(postId);
 
         postRepository.incrementLikeCount(postId);
 
-        // Notify the post owner
+        // Notify the post owner (handled after commit, asynchronously)
         postRepository.findOwnerUsernameById(postId).ifPresent(ownerUsername ->
-                notificationService.createAndSend(currentUsername, ownerUsername, NotificationType.LIKE, postId));
+                eventPublisher.publishEvent(
+                        new NotificationRequestedEvent(currentUsername, ownerUsername, NotificationType.LIKE, postId)));
 
         logInteraction(user, postProxy, UserInteraction.InteractionType.LIKE);
         log.info("User {} liked post {}", currentUsername, postId);
@@ -59,15 +61,16 @@ public class LikeServiceImpl implements LikeService {
     @Transactional
     public void unlikePost(String currentUsername, String postId) {
         User user = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
-        Post postProxy = postRepository.getReferenceById(postId);
+        lockActivePost(postId);
 
-        if (!likeRepository.existsByPostIdAndUserId(postId, user.getId())) {
+        // Number of deleted rows: 1 = unliked, 0 = was not liked (no-op, no counter change)
+        if (likeRepository.deleteLike(postId, user.getId()) == 0) {
             return;
         }
 
-        likeRepository.deleteByPostIdAndUserId(postId, user.getId());
+        Post postProxy = postRepository.getReferenceById(postId);
 
         postRepository.decrementLikeCount(postId);
 
@@ -78,9 +81,7 @@ public class LikeServiceImpl implements LikeService {
     @Override
     @Transactional(readOnly = true)
     public Slice<UserResponse> getPostLikers(String postId, int page, int size) {
-        if (!postRepository.existsById(postId)) {
-            throw new RuntimeException("Post not found");
-        }
+        requireActivePost(postId);
 
         Slice<User> likers = likeRepository.findLikersByPostId(postId, PageRequest.of(page, size));
 
@@ -90,6 +91,16 @@ public class LikeServiceImpl implements LikeService {
                 .displayName(user.getDisplayName())
                 .avatarUrl(user.getAvatarUrl())
                 .build());
+    }
+
+    private void requireActivePost(String postId) {
+        if (!postRepository.existsActiveById(postId)) {
+            throw new NotFoundException("Post not found");
+        }
+    }
+
+    private void lockActivePost(String postId) {
+        postRepository.lockActiveById(postId).orElseThrow(() -> new NotFoundException("Post not found"));
     }
 
     private void logInteraction(User user, Post post, UserInteraction.InteractionType type) {

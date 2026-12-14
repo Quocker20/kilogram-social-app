@@ -1,14 +1,34 @@
-from fastapi import FastAPI, Depends, Query
+import hmac
+import logging
+
+from fastapi import FastAPI, Depends, Query, Header, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import text
-from typing import List
+import threading
 from apscheduler.schedulers.background import BackgroundScheduler
 import uvicorn
 from contextlib import asynccontextmanager
 
+from config import settings
 from database import engine, SessionLocal
-import models
+import models  # noqa: F401  (registers tables)
 import ml_pipeline
+import explore
+
+logger = logging.getLogger("ai-service")
+_warned_no_token = False
+
+
+def require_internal_token(x_internal_token: str = Header(default="")):
+    """Shared-secret auth. Empty configured token = disabled (dev only, warns once)."""
+    global _warned_no_token
+    expected = settings.ai_service_token
+    if not expected:
+        if not _warned_no_token:
+            logger.warning("AI_SERVICE_TOKEN is empty: endpoints are UNAUTHENTICATED (dev only)")
+            _warned_no_token = True
+        return
+    if not hmac.compare_digest(x_internal_token.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Invalid internal token")
 
 
 def get_db():
@@ -18,72 +38,36 @@ def get_db():
     finally:
         db.close()
 
-# Setup APScheduler
-scheduler = BackgroundScheduler()
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # App Startup
-    print("Startup: Running initial ML Training...")
-    ml_pipeline.train_model()
-    
-    # Start Scheduler (Daily at 1:00 AM)
-    scheduler.add_job(ml_pipeline.train_model, 'cron', hour=1, minute=0)
+    # App Startup: never block on training. Until the first model is published the
+    # recommender serves trending-only results (ml_pipeline.model_data.is_trained == False).
+    print("Startup: ML training started in background (trending-only until ready).")
+    threading.Thread(target=lambda: ml_pipeline.train_model_safely(),
+                     name="initial-ml-training", daemon=True).start()
+
+    # Daily retrain at 1:00 AM
+    scheduler = BackgroundScheduler()
+    scheduler.add_job(lambda: ml_pipeline.train_model_safely(), 'cron', hour=1, minute=0)
     scheduler.start()
     print("Scheduler started. Training scheduled daily at 1:00 AM.")
-    
+
     yield
-    
+
     # App Shutdown
-    scheduler.shutdown()
+    scheduler.shutdown(wait=False)
 
 app = FastAPI(lifespan=lifespan)
 
 @app.get("/api/v1/recommend/explore")
-def recommend_explore(user_id: str, limit: int = Query(20, le=100), db: Session = Depends(get_db)):
+def recommend_explore(user_id: str, limit: int = Query(20, le=100), db: Session = Depends(get_db),
+                      _auth: None = Depends(require_internal_token)):
     """
     Returns a list of post_ids recommended for the user.
     """
-    # 1. Candidate Selection (Bottleneck)
-    # Fetch 1000 latest active posts
-    # Exclude posts from users the target_user follows
-    # Exclude posts the target_user has already interacted with (Like/Comment)
-    
-    query = text("""
-        SELECT p.id, p.like_count, p.comment_count, p.created_at
-        FROM posts p
-        JOIN users u ON p.user_id = u.id
-        WHERE u.is_active = True
-          AND p.user_id != :user_id
-          AND p.user_id NOT IN (
-              SELECT following_id FROM follows WHERE follower_id = :user_id
-          )
-          AND p.id NOT IN (
-              SELECT post_id FROM user_interactions 
-              WHERE user_id = :user_id 
-              GROUP BY post_id
-              HAVING SUM(CASE 
-                  WHEN interaction_type = 'COMMENT' THEN 5 
-                  WHEN interaction_type = 'DELETE_COMMENT' THEN -5 
-                  WHEN interaction_type = 'LIKE' THEN 3 
-                  WHEN interaction_type = 'UNLIKE' THEN -3 
-                  ELSE 0 END) > 0
-          )
-        ORDER BY p.created_at DESC
-        LIMIT 1000
-    """)
-    
-    result = db.execute(query, {"user_id": user_id}).fetchall()
-    
-    class P:
-        def __init__(self, r):
-            self.id = r[0]
-            self.like_count = r[1]
-            self.comment_count = r[2]
-            self.created_at = r[3]
-            
-    candidates = [P(r) for r in result]
-    
+    # 1. Candidate Selection: cached latest-posts pool + per-user exclusions (see explore.py)
+    candidates = explore.get_candidates(db, user_id)
+
     if not candidates:
         return {"postIds": []}
     
@@ -93,4 +77,4 @@ def recommend_explore(user_id: str, limit: int = Query(20, le=100), db: Session 
     return {"postIds": recommended_ids}
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8001, reload=True)
+    uvicorn.run("main:app", host=settings.ai_host, port=settings.ai_port, reload=settings.ai_reload)

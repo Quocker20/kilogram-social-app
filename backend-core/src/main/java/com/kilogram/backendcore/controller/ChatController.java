@@ -5,6 +5,8 @@ import com.kilogram.backendcore.dto.chat.ConversationDto;
 import com.kilogram.backendcore.dto.chat.MessageDto;
 import com.kilogram.backendcore.service.ChatService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -25,8 +27,8 @@ public class ChatController {
     @GetMapping("/conversations")
     public ResponseEntity<Page<ConversationDto>> getConversations(
             Principal principal,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "15") @Min(1) @Max(50) int size
     ) {
         log.info("REST request to get conversations for user: {}", principal.getName());
         return ResponseEntity.ok(chatService.getUserConversations(principal.getName(), PageRequest.of(page, size)));
@@ -36,8 +38,8 @@ public class ChatController {
     public ResponseEntity<Page<MessageDto>> getMessages(
             @PathVariable String conversationId,
             Principal principal,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "30") int size
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "30") @Min(1) @Max(50) int size
     ) {
         log.info("REST request to get messages for conversation : {} by user: {}", conversationId, principal.getName());
         return ResponseEntity.ok(chatService.getConversationMessages(conversationId, principal.getName(), PageRequest.of(page, size)));

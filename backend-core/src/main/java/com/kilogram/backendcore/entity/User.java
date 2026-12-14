@@ -52,17 +52,22 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private LocalDate dob;
 
-    @Column(name = "num_of_followers", nullable = false, columnDefinition = "INT DEFAULT 0")
+    @Column(name = "num_of_followers", nullable = false, columnDefinition = "INT DEFAULT 0", updatable = false)
     @Builder.Default
     private int numOfFollowers = 0;
 
-    @Column(name = "num_of_following", nullable = false, columnDefinition = "INT DEFAULT 0")
+    @Column(name = "num_of_following", nullable = false, columnDefinition = "INT DEFAULT 0", updatable = false)
     @Builder.Default
     private int numOfFollowing = 0;
 
     @Column(name = "is_active", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
     @Builder.Default
     private boolean isActive = true;
+
+    /** Embedded in the JWT as claim "tv"; incremented to invalidate all previously issued tokens. */
+    @Column(name = "token_version", nullable = false, updatable = false)
+    @Builder.Default
+    private int tokenVersion = 0;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

@@ -11,7 +11,8 @@ import java.time.LocalDateTime;
         name = "user_interactions",
         indexes = {
                 @Index(name = "idx_created_at", columnList = "created_at"),
-                @Index(name = "idx_user_interaction", columnList = "user_id, interaction_type")
+                @Index(name = "idx_user_interaction", columnList = "user_id, interaction_type"),
+                @Index(name = "idx_user_post_interaction", columnList = "user_id, post_id, interaction_type")
         }
 )
 @Getter

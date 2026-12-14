@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "posts", indexes = {
-        @Index(name = "idx_post_user_created", columnList = "user_id, created_at DESC")
+        @Index(name = "idx_post_user_created", columnList = "user_id, created_at DESC"),
+        @Index(name = "idx_posts_created_at", columnList = "created_at")
 })
 @Getter
 @Setter
@@ -30,11 +31,11 @@ public class Post {
     @Column(columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "like_count", nullable = false, columnDefinition = "INT DEFAULT 0")
+    @Column(name = "like_count", nullable = false, columnDefinition = "INT DEFAULT 0", updatable = false)
     @Builder.Default
     private int likeCount = 0;
 
-    @Column(name = "comment_count", nullable = false, columnDefinition = "INT DEFAULT 0")
+    @Column(name = "comment_count", nullable = false, columnDefinition = "INT DEFAULT 0", updatable = false)
     @Builder.Default
     private int commentCount = 0;
 

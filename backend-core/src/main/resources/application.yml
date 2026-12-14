@@ -1,5 +1,9 @@
 server:
   port: 8080
+  # Login lockout keys on request.getRemoteAddr(). Behind a reverse proxy/load balancer that is the PROXY's IP,
+  # so set FORWARD_HEADERS_STRATEGY=native (or framework) ONLY when a trusted proxy overwrites X-Forwarded-For;
+  # otherwise clients could spoof their IP. See README "Reverse proxy and login lockout".
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 spring:
   application:
@@ -14,26 +18,45 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      connection-timeout: 10000
 
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: none
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
         default_batch_fetch_size: 100
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
 
   data:
     redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD:}
 
 app:
   jwt:
     secret: ${JWT_SECRET}
     expiration-milliseconds: ${JWT_EXPIRATION_MS}
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8001}
+    token: ${AI_SERVICE_TOKEN:}
+    connect-timeout-ms: 500
+    read-timeout-ms: 2000
+  security:
+    login:
+      max-failures-per-user: 5
+      max-failures-per-ip: 20
+      window-minutes: 15
+      lock-minutes: 15
 
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME}

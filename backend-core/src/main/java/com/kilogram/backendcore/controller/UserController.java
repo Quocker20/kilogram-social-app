@@ -8,6 +8,9 @@ import com.kilogram.backendcore.dto.response.AuthResponse;
 import com.kilogram.backendcore.dto.response.UserResponse;
 import com.kilogram.backendcore.service.UserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Slice;
@@ -65,9 +68,12 @@ public class UserController {
      * @return authentication response containing the access token
      */
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponse> loginUser(
+            @Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
         log.info("REST request to login user: {}", request.getUsername());
-        AuthResponse response = userService.loginUser(request);
+        // getRemoteAddr on purpose: X-Forwarded-For is client-controlled and must not be trusted for lockouts
+        AuthResponse response = userService.loginUser(request, httpRequest.getRemoteAddr());
         log.info("User '{}' authenticated successfully", request.getUsername());
         return ResponseEntity.ok(response);
     }
@@ -99,8 +105,8 @@ public class UserController {
     @GetMapping("/{username}/followers")
     public ResponseEntity<Slice<UserResponse>> getFollowers(
             @PathVariable String username,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         log.info("REST request to get followers for user: {}", username);
         return ResponseEntity.ok(userService.getFollowers(username, page, size));
     }
@@ -114,8 +120,8 @@ public class UserController {
     @GetMapping("/{username}/following")
     public ResponseEntity<Slice<UserResponse>> getFollowing(
             @PathVariable String username,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         log.info("REST request to get following for user: {}", username);
         return ResponseEntity.ok(userService.getFollowing(username, page, size));
     }
@@ -150,17 +156,17 @@ public class UserController {
      * @return HTTP 200 OK if successful
      */
     @PutMapping("/password")
-    public ResponseEntity<String> changePassword(
+    public ResponseEntity<AuthResponse> changePassword(
             java.security.Principal principal,
             @Valid @RequestBody ChangePasswordRequest request) {
 
         String currentUsername = principal.getName();
         log.info("REST request to change password for current user: {}", currentUsername);
 
-        userService.changePassword(currentUsername, request);
+        // All other sessions are revoked; the response carries a fresh token for this one
+        AuthResponse response = userService.changePassword(currentUsername, request);
 
-        // Return a simple success message
-        return ResponseEntity.ok("Password updated successfully");
+        return ResponseEntity.ok(response);
     }
 
     /**
@@ -188,7 +194,7 @@ public class UserController {
      */
     @GetMapping("/search")
     public ResponseEntity<java.util.List<UserResponse>> searchUsers(
-            @RequestParam(value = "q", defaultValue = "") String keyword) {
+            @RequestParam(value = "q", defaultValue = "") @Size(max = 50) String keyword) {
 
         log.info("REST request to search users by keyword: {}", keyword);
 

@@ -7,9 +7,9 @@ services:
       - .env
     environment:
       MYSQL_DATABASE: kilogram_db
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-REDACTED}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - kilogram_db_data:/var/lib/mysql
     networks:
@@ -24,8 +24,9 @@ services:
     image: redis:7-alpine
     container_name: kilogram-redis
     restart: always
+    command: ["sh", "-c", "exec redis-server ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - kilogram_redis_data:/data
     networks:

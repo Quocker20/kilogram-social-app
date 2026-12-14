@@ -5,6 +5,8 @@ import com.kilogram.backendcore.dto.request.CommentUpdateRequest;
 import com.kilogram.backendcore.dto.response.CommentResponse;
 import com.kilogram.backendcore.service.CommentService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Slice;
@@ -35,8 +37,8 @@ public class CommentController {
     @GetMapping("/posts/{postId}/comments")
     public ResponseEntity<Slice<CommentResponse>> getPostComments(
             @PathVariable String postId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
 
         return ResponseEntity.ok(commentService.getPostComments(postId, page, size));
     }

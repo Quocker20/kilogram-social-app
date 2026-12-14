@@ -28,4 +28,16 @@ public class AsyncConfig {
         executor.initialize();
         return executor;
     }
+
+    /** Best-effort Cloudinary deletions that run after the DB commit. */
+    @Bean(name = "imageCleanupExecutor")
+    public Executor imageCleanupExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(1000);
+        executor.setThreadNamePrefix("image-cleanup-");
+        executor.initialize();
+        return executor;
+    }
 }

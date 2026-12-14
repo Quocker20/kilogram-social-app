@@ -1,0 +1,18 @@
+# Dummy values for tests that boot the Spring context (activate with @ActiveProfiles("test")).
+# Real DB/Redis connections still need DB_HOST etc. from the environment (see gated tests).
+app:
+  jwt:
+    secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    expiration-milliseconds: 3600000
+  ai-service:
+    url: http://localhost:8001
+    token: ""
+
+cloudinary:
+  cloud-name: test-cloud
+  api-key: test-key
+  api-secret: test-secret
+
+spring:
+  jpa:
+    show-sql: false

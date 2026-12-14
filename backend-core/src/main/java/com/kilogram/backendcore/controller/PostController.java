@@ -2,13 +2,16 @@ package com.kilogram.backendcore.controller;
 
 import com.kilogram.backendcore.dto.response.PostResponse;
 import com.kilogram.backendcore.service.PostService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,7 +23,6 @@ import java.util.Set;
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
 @Slf4j
-@Validated
 public class PostController {
 
     private final PostService postService;
@@ -63,8 +65,8 @@ public class PostController {
     @GetMapping("/users/{username}")
     public ResponseEntity<Slice<PostResponse>> getUserPosts(
             @PathVariable String username,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
             Principal principal) {
 
         String currentUsername = (principal != null) ? principal.getName() : null;
@@ -74,8 +76,8 @@ public class PostController {
     @GetMapping("/feed")
     public ResponseEntity<Slice<PostResponse>> getNewsFeed(
             Principal principal,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         log.info("REST request to get news feed for user: {}, page: {}, size: {}", principal.getName(), page, size);
         return ResponseEntity.ok(postService.getNewsFeed(principal.getName(), page, size));
     }
@@ -83,14 +85,14 @@ public class PostController {
     @GetMapping("/explore")
     public ResponseEntity<List<PostResponse>> getExploreFeed(
             Principal principal,
-            @RequestParam(defaultValue = "20") int limit) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int limit) {
         log.info("REST request to get explore feed for user: {}, limit: {}", principal.getName(), limit);
         return ResponseEntity.ok(postService.getExploreFeed(principal.getName(), limit));
     }
 
     @PostMapping("/explore/recommended")
     public ResponseEntity<List<PostResponse>> getRecommendedPosts(
-            @RequestBody List<String> recommendedPostIds) {
+            @RequestBody @Size(max = 100) List<@NotBlank String> recommendedPostIds) {
         log.info("REST request to get {} recommended posts", recommendedPostIds.size());
         return ResponseEntity.ok(postService.getRecommendedPosts(recommendedPostIds));
     }
