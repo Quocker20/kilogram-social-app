@@ -74,7 +74,7 @@ export default function Sidebar() {
 
       <button
         onClick={() => logout()}
-        className="mt-auto w-full px-4 py-3 text-center text-xs font-light text-gray-400 transition-colors hover:text-gray-600 xl:text-left xl:text-sm xl:pl-[58px]"
+        className="mt-auto w-full px-4 py-3 text-center text-xs font-light text-gray-500 transition-colors hover:text-gray-600 xl:text-left xl:text-sm xl:pl-[58px]"
       >
         Đăng xuất
       </button>

@@ -57,7 +57,7 @@ export default function SuggestedUserCard({ user }: SuggestedUserCardProps) {
           ${
             isFollowing
               ? 'bg-gray-100 text-gray-900 hover:bg-gray-200'
-              : 'bg-blue-500 text-white hover:bg-blue-600'
+              : 'bg-blue-700 text-white hover:bg-blue-800'
           }`}
       >
         {isLoading ? '...' : isFollowing ? 'Đang theo dõi' : 'Theo dõi'}

@@ -16,6 +16,13 @@ function timeAgo(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('vi-VN');
 }
 
+// The server message already starts with the actor's name, so only the action is shown here.
+const ACTION_TEXT: Record<NotificationItem['type'], string> = {
+  NEW_POST: 'đã đăng bài viết mới',
+  LIKE: 'đã thích bài viết của bạn',
+  COMMENT: 'đã bình luận bài viết của bạn',
+};
+
 function NotificationIcon({ type }: { type: NotificationItem['type'] }) {
   if (type === 'LIKE') return <Heart size={16} className="text-red-500 fill-red-500" />;
   if (type === 'COMMENT') return <MessageCircle size={16} className="text-blue-500" />;
@@ -55,7 +62,7 @@ function NotificationRow({
       <div className="flex-1 min-w-0">
         <p className="text-sm text-gray-800 leading-snug">
           <span className="font-semibold">{notification.actorDisplayName || notification.actorUsername}</span>{' '}
-          <span className="text-gray-600">{notification.message}</span>
+          <span className="text-gray-600">{ACTION_TEXT[notification.type]}</span>
         </p>
         <p className="mt-0.5 text-xs text-gray-400">{timeAgo(notification.createdAt)}</p>
       </div>

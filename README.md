@@ -55,6 +55,17 @@ kilogram/
 └── docker-compose.yml# Container orchestration for infrastructure (DB, Redis, etc.)
 ```
 
+## 🚀 Run with Docker
+
+```bash
+cp .env.example .env            # fill in real values
+docker compose --profile app up -d --build
+```
+
+Frontend: http://localhost:5173, API: http://localhost:8080. The schema is loaded automatically on the first start of an empty MySQL volume. API description: [docs/openapi.json](docs/openapi.json).
+
+Demo data, checks (local instance only): `reports/seed.py`, `reports/seed_recsys.py`, `reports/eval_recsys.py`, `reports/security_tests.py`, `reports/load_test.js`.
+
 ## 🔧 Backend Runtime Notes
 
 - **Reverse proxy and login lockout:** the per-IP login lockout uses the TCP peer address (`getRemoteAddr()`). Behind a reverse proxy or load balancer that address is the proxy's, so every client would share one IP bucket. If (and only if) a trusted proxy overwrites `X-Forwarded-For`, set `FORWARD_HEADERS_STRATEGY=native` (or `framework`); the default `none` ignores forwarded headers so clients cannot spoof their IP.

@@ -62,7 +62,7 @@ export default function RightPanel() {
 
       {/* Footer / Copyright Section */}
       <div className="mt-8 pt-4">
-        <div className="flex items-center space-x-1 text-[11px] font-semibold uppercase tracking-tight text-gray-400">
+        <div className="flex items-center space-x-1 text-[11px] font-semibold uppercase tracking-tight text-gray-500">
           <Copyright size={12} />
           <span>{currentYear} KILOGRAM FROM QUOC</span>
         </div>

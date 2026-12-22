@@ -1,0 +1,104 @@
+[
+  {
+    "id": "ST-01",
+    "title": "Gọi API bảo vệ không kèm token",
+    "passed": true,
+    "observed": "HTTP 401"
+  },
+  {
+    "id": "ST-02",
+    "title": "Token bị sửa chữ ký",
+    "passed": true,
+    "observed": "HTTP 401"
+  },
+  {
+    "id": "ST-03",
+    "title": "Token alg=none",
+    "passed": true,
+    "observed": "HTTP 401"
+  },
+  {
+    "id": "ST-04",
+    "title": "Xóa bài của người khác (IDOR)",
+    "passed": true,
+    "observed": "HTTP 403"
+  },
+  {
+    "id": "ST-05",
+    "title": "Sửa bài của người khác (IDOR)",
+    "passed": true,
+    "observed": "HTTP 403"
+  },
+  {
+    "id": "ST-06",
+    "title": "Lưu nội dung chứa mã script (React escape khi hiển thị)",
+    "passed": true,
+    "observed": "HTTP 201, lưu nguyên văn dạng văn bản"
+  },
+  {
+    "id": "ST-07",
+    "title": "Sửa bình luận của người khác",
+    "passed": true,
+    "observed": "HTTP 403"
+  },
+  {
+    "id": "ST-08",
+    "title": "Xóa bình luận bởi người không phải tác giả hay chủ bài",
+    "passed": true,
+    "observed": "HTTP 403"
+  },
+  {
+    "id": "ST-09",
+    "title": "Đọc hội thoại của người khác",
+    "passed": true,
+    "observed": "HTTP 403"
+  },
+  {
+    "id": "ST-10",
+    "title": "SQL injection ở ô tìm kiếm",
+    "passed": true,
+    "observed": "HTTP 200, 0 kết quả"
+  },
+  {
+    "id": "ST-11",
+    "title": "Kích thước trang quá lớn",
+    "passed": true,
+    "observed": "HTTP 400"
+  },
+  {
+    "id": "ST-12",
+    "title": "Tải lên tệp giả ảnh",
+    "passed": true,
+    "observed": "HTTP 400"
+  },
+  {
+    "id": "ST-13",
+    "title": "CORS từ nguồn lạ",
+    "passed": true,
+    "observed": "Access-Control-Allow-Origin=None"
+  },
+  {
+    "id": "ST-14",
+    "title": "Hồ sơ không lộ mật khẩu băm, ngày sinh",
+    "passed": true,
+    "observed": "không có password/dob"
+  },
+  {
+    "id": "ST-15",
+    "title": "Lỗi không lộ stack trace",
+    "passed": true,
+    "observed": "HTTP 400"
+  },
+  {
+    "id": "ST-16",
+    "title": "Dò mật khẩu bị khóa sau 5 lần sai",
+    "passed": true,
+    "observed": "[401, 401, 401, 401, 401, 429, 429]"
+  },
+  {
+    "id": "ST-17",
+    "title": "Header bảo mật của API",
+    "passed": true,
+    "observed": "nosniff=nosniff, frame=DENY"
+  }
+]
