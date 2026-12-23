@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,7 +83,9 @@ class RepositoryContractTest {
         Query pq = lockPost.getAnnotation(Query.class);
         assertTrue(pq.nativeQuery());
         String psql = pq.value().toUpperCase();
-        assertTrue(psql.endsWith("FOR UPDATE OF P"), pq.value());
+        assertTrue(psql.endsWith("FOR UPDATE"), pq.value());
+        // TiDB cannot resolve a table alias in FOR UPDATE OF, so the query must not use it.
+        assertFalse(psql.contains("FOR UPDATE OF"), pq.value());
         assertTrue(psql.contains("IS_ACTIVE = 1"), pq.value());
 
         Method lockPair = m(UserRepository.class, "lockPair", String.class, String.class);
