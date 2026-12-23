@@ -4,7 +4,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { loginUser } from '../features/auth/api/auth';
 import { useAuthStore } from '../store/authStore';
-import { DEMO_ACCOUNT } from '../features/auth/demoAccount';
+import { DEMO_ACCOUNTS } from '../features/auth/demoAccount';
 
 /**
  * Enhanced Login page with localized UI, minimal error messages,
@@ -84,10 +84,10 @@ export default function Login() {
     login({ username, password });
   };
 
-  const handleDemoLogin = () => {
-    setUsername(DEMO_ACCOUNT.username);
-    setPassword(DEMO_ACCOUNT.password);
-    login(DEMO_ACCOUNT);
+  const handleDemoLogin = (account: (typeof DEMO_ACCOUNTS)[number]) => {
+    setUsername(account.username);
+    setPassword(account.password);
+    login(account);
   };
 
   return (
@@ -170,14 +170,22 @@ export default function Login() {
         </form>
       </div>
 
-      <button
-        type="button"
-        onClick={handleDemoLogin}
-        disabled={isLoading}
-        className="mt-6 w-full max-w-[380px] rounded-2xl border border-blue-200 bg-blue-50 py-4 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        Đăng nhập nhanh bằng tài khoản mẫu
-      </button>
+      <div className="mt-6 w-full max-w-[380px]">
+        <p className="mb-2 text-center text-sm text-gray-600">Đăng nhập nhanh bằng tài khoản mẫu</p>
+        <div className="grid grid-cols-2 gap-3">
+          {DEMO_ACCOUNTS.map((account) => (
+            <button
+              key={account.username}
+              type="button"
+              onClick={() => handleDemoLogin(account)}
+              disabled={isLoading}
+              className="rounded-2xl border border-blue-200 bg-blue-50 py-4 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {account.username}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Footer Navigation */}
       <div className="mt-6 w-full max-w-[380px] rounded-2xl border border-gray-200 bg-white py-6 text-center shadow-sm">
