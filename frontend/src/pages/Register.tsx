@@ -80,7 +80,7 @@ export default function Register() {
       <div className="w-full max-w-[380px] space-y-8 rounded-2xl border border-gray-200 bg-white p-10 shadow-sm">
         <div className="flex flex-col items-center text-center">
           <img
-            src="/logo.png"
+            src={`${import.meta.env.BASE_URL}logo.png`}
             alt="Kilogram"
             className="mb-4 h-16 w-16 transition-transform hover:rotate-6 hover:scale-110"
           />

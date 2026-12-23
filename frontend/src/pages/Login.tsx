@@ -87,7 +87,7 @@ export default function Login() {
         {/* Header: Logo and Brand Name */}
         <div className="flex flex-col items-center text-center">
           <img
-            src="/logo.png"
+            src={`${import.meta.env.BASE_URL}logo.png`}
             alt="Kilogram"
             className="mb-4 h-16 w-16 transition-transform hover:rotate-6 hover:scale-110"
           />

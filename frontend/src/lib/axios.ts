@@ -26,14 +26,15 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const authPages = ['/login', '/register'];
       const isOnAuthPage = authPages.some((p) =>
-        window.location.pathname.startsWith(p)
+        window.location.pathname.startsWith(base + p)
       );
 
       if (!isOnAuthPage) {
         useAuthStore.getState().logout();
-        window.location.replace('/login');
+        window.location.replace(`${base}/login`);
       }
     }
     return Promise.reject(error);

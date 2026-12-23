@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/kilogram/:path*", "destination": "/:path*" },
+    { "source": "/:path*", "destination": "/index.html" }
+  ]
+}

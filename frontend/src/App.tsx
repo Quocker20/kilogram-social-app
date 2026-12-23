@@ -24,7 +24,7 @@ const PlaceholderPage = ({ title }: { title: string }) => (
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <Routes>
           {/* Auth Routes */}
           <Route element={<PublicRoute />}>
