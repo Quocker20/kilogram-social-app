@@ -1,11 +1,5 @@
 # Render Blueprint. Variables with "sync: false" are secrets typed into the Render dashboard.
 services:
-  - type: keyvalue
-    name: kilogram-redis
-    plan: free
-    region: singapore
-    ipAllowList: []
-
   - type: web
     name: kilogram-api
     runtime: docker
@@ -24,10 +18,9 @@ services:
       - { key: SPRING_DATASOURCE_URL, sync: false }
       - { key: DB_USERNAME, sync: false }
       - { key: DB_PASSWORD, sync: false }
-      - key: REDIS_HOST
-        fromService: { type: keyvalue, name: kilogram-redis, property: host }
-      - key: REDIS_PORT
-        fromService: { type: keyvalue, name: kilogram-redis, property: port }
+      # The free plan allows one Key Value instance per workspace, so an existing one is reused (internal URL).
+      - { key: REDIS_HOST, value: red-d9spog142hec73bghtog }
+      - { key: REDIS_PORT, value: "6379" }
       - { key: JWT_SECRET, generateValue: true }
       - { key: JWT_EXPIRATION_MS, value: "86400000" }
       - { key: CLOUDINARY_CLOUD_NAME, sync: false }
