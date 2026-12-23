@@ -23,6 +23,8 @@ export default function SuggestedUserCard({ user }: SuggestedUserCardProps) {
       
       // Notify parent/query client to refetch suggestions so the user is removed from suggestions
       queryClient.invalidateQueries({ queryKey: ['suggestions'] });
+      queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
     } catch (error) {
       console.error('Failed to toggle follow', error);
     } finally {

@@ -45,6 +45,8 @@ export default function PostModal() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['user-posts'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
       handleClose();
     },
     onError: (error: any) => {

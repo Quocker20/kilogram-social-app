@@ -38,6 +38,8 @@ export default function ProfileHeader({ profile }: ProfileHeaderProps) {
     mutationFn: () => users.toggleFollow(profile.username),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['profile', profile.username] });
+      queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['suggestions'] });
     }
   });
 
