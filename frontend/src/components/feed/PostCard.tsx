@@ -45,6 +45,8 @@ export default function PostCard({ post }: PostCardProps) {
     mutationFn: () => posts.deletePost(post.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['user-posts'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
     onError: (error) => {
       console.error('Failed to delete post:', error);
