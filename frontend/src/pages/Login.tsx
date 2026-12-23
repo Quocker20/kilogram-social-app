@@ -4,6 +4,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import { loginUser } from '../features/auth/api/auth';
 import { useAuthStore } from '../store/authStore';
+import { DEMO_ACCOUNT } from '../features/auth/demoAccount';
 
 /**
  * Enhanced Login page with localized UI, minimal error messages,
@@ -37,13 +38,12 @@ export default function Login() {
   // Basic validation to enable/disable the submit button
   const isFormValid = username.trim().length > 0 && password.length > 0;
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const login = async (credentials: { username: string; password: string }) => {
     setError('');
     setIsLoading(true);
 
     try {
-      const response = await loginUser({ username, password });
+      const response = await loginUser(credentials);
 
       const res: any = response;
       const userData = res.user || {
@@ -77,6 +77,17 @@ export default function Login() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    login({ username, password });
+  };
+
+  const handleDemoLogin = () => {
+    setUsername(DEMO_ACCOUNT.username);
+    setPassword(DEMO_ACCOUNT.password);
+    login(DEMO_ACCOUNT);
   };
 
   return (
@@ -158,6 +169,15 @@ export default function Login() {
           )}
         </form>
       </div>
+
+      <button
+        type="button"
+        onClick={handleDemoLogin}
+        disabled={isLoading}
+        className="mt-6 w-full max-w-[380px] rounded-2xl border border-blue-200 bg-blue-50 py-4 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Đăng nhập nhanh bằng tài khoản mẫu
+      </button>
 
       {/* Footer Navigation */}
       <div className="mt-6 w-full max-w-[380px] rounded-2xl border border-gray-200 bg-white py-6 text-center shadow-sm">
