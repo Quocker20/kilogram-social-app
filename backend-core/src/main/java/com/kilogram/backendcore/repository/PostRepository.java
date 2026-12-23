@@ -51,7 +51,7 @@ public interface PostRepository extends JpaRepository<Post, String> {
     List<Post> findRecentPopular(@Param("since") LocalDateTime since, Pageable pageable);
 
     /** Row lock on the (active) post: serializes like/unlike per post and avoids FK S->X lock-upgrade deadlocks. */
-    @Query(value = "SELECT p.id FROM posts p JOIN users u ON u.id = p.user_id WHERE p.id = :postId AND u.is_active = 1 FOR UPDATE OF p", nativeQuery = true)
+    @Query(value = "SELECT p.id FROM posts p WHERE p.id = :postId AND EXISTS (SELECT 1 FROM users u WHERE u.id = p.user_id AND u.is_active = 1) FOR UPDATE", nativeQuery = true)
     java.util.Optional<String> lockActiveById(@Param("postId") String postId);
 
     @Modifying
