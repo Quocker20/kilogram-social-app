@@ -29,3 +29,9 @@ build/
 .docker/
 
 kilogram.env
+
+# CodeGraph index
+.codegraph/
+
+!.env.example
+.venv/

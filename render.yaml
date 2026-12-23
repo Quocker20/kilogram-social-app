@@ -1,0 +1,46 @@
+# Render Blueprint. Variables with "sync: false" are secrets typed into the Render dashboard.
+services:
+  - type: web
+    name: kilogram-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend-core/Dockerfile
+    dockerContext: ./backend-core
+    envVars:
+      - { key: PORT, value: "8080" }
+      # 512 MB instance: cap heap and threads
+      - { key: JAVA_TOOL_OPTIONS, value: "-Xmx220m -XX:MaxMetaspaceSize=150m -XX:+UseSerialGC -Xss512k" }
+      - { key: SERVER_TOMCAT_THREADS_MAX, value: "40" }
+      - { key: DB_POOL_SIZE, value: "5" }
+      - { key: DB_HOST, value: unused }
+      - { key: DB_PORT, value: "4000" }
+      - { key: SPRING_DATASOURCE_URL, sync: false }
+      - { key: DB_USERNAME, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      # The free plan allows one Key Value instance per workspace, so an existing one is reused (internal URL).
+      - { key: REDIS_HOST, value: red-d9spog142hec73bghtog }
+      - { key: REDIS_PORT, value: "6379" }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: JWT_EXPIRATION_MS, value: "86400000" }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: AI_SERVICE_URL, value: "https://kilogram-ai.onrender.com" }
+      - key: AI_SERVICE_TOKEN
+        fromService: { type: web, name: kilogram-ai, envVarKey: AI_SERVICE_TOKEN }
+      - { key: CORS_ALLOWED_ORIGINS, value: "https://anhvanhxy.id.vn,https://www.anhvanhxy.id.vn" }
+      - { key: FORWARD_HEADERS_STRATEGY, value: native }
+
+  - type: web
+    name: kilogram-ai
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    envVars:
+      - { key: PORT, value: "8001" }
+      - { key: AI_HOST, value: "0.0.0.0" }
+      - { key: AI_DATABASE_URL, sync: false }
+      - { key: AI_SERVICE_TOKEN, generateValue: true }

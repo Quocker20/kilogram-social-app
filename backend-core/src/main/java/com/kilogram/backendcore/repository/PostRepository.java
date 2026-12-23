@@ -10,7 +10,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PostRepository extends JpaRepository<Post, String> {
@@ -33,6 +35,24 @@ public interface PostRepository extends JpaRepository<Post, String> {
     @EntityGraph(attributePaths = {"user"})
     @Query("SELECT p FROM Post p WHERE p.id IN :postIds AND p.user.isActive = true")
     List<Post> findActiveByIdIn(@Param("postIds") List<String> postIds);
+
+    /** True when the post exists and its author is active (deactivated authors' posts are hidden). */
+    @Query("SELECT COUNT(p) > 0 FROM Post p WHERE p.id = :postId AND p.user.isActive = true")
+    boolean existsActiveById(@Param("postId") String postId);
+
+    @EntityGraph(attributePaths = {"user"})
+    @Query("SELECT p FROM Post p WHERE p.id = :postId AND p.user.isActive = true")
+    Optional<Post> findActiveById(@Param("postId") String postId);
+
+    /** Fallback for the explore feed when the AI service is unavailable. */
+    @EntityGraph(attributePaths = {"user"})
+    @Query("SELECT p FROM Post p WHERE p.user.isActive = true AND p.createdAt >= :since " +
+           "ORDER BY p.likeCount DESC, p.createdAt DESC")
+    List<Post> findRecentPopular(@Param("since") LocalDateTime since, Pageable pageable);
+
+    /** Row lock on the (active) post: serializes like/unlike per post and avoids FK S->X lock-upgrade deadlocks. */
+    @Query(value = "SELECT p.id FROM posts p JOIN users u ON u.id = p.user_id WHERE p.id = :postId AND u.is_active = 1 FOR UPDATE OF p", nativeQuery = true)
+    java.util.Optional<String> lockActiveById(@Param("postId") String postId);
 
     @Modifying
     @Query("UPDATE Post p SET p.likeCount = p.likeCount + 1 WHERE p.id = :postId")

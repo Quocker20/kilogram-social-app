@@ -2,6 +2,8 @@ package com.kilogram.backendcore.controller;
 
 import com.kilogram.backendcore.dto.response.NotificationResponse;
 import com.kilogram.backendcore.service.NotificationService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Slice;
@@ -25,8 +27,8 @@ public class NotificationController {
     @GetMapping
     public ResponseEntity<Slice<NotificationResponse>> getNotifications(
             Principal principal,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
 
         log.info("REST request to get notifications for user: {}", principal.getName());
         return ResponseEntity.ok(notificationService.getNotifications(principal.getName(), page, size));

@@ -16,11 +16,19 @@ public interface UserService {
 
     UserResponse getUserProfile(String currentUsername, String targetUsername);
 
-    AuthResponse loginUser(LoginRequest request);
+    /**
+     * @param clientIp remote address of the caller, used for brute-force protection
+     */
+    AuthResponse loginUser(LoginRequest request, String clientIp);
 
     UserResponse updateProfile(String currentUsername, UpdateProfileRequest request, MultipartFile avatarFile);
 
-    void changePassword(String currentUsername, ChangePasswordRequest request);
+    /**
+     * Changes the password and revokes every previously issued token.
+     *
+     * @return a fresh token for the current session
+     */
+    AuthResponse changePassword(String currentUsername, ChangePasswordRequest request);
 
     void deactivateAccount(String currentUsername);
 

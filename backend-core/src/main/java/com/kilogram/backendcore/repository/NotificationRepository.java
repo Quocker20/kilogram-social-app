@@ -15,9 +15,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Stri
 
     /**
      * Lấy tất cả thông báo của một user, mới nhất trước, phân trang.
-     * EntityGraph để tránh N+1 khi load actor và post.
+     * EntityGraph để tránh N+1 khi load actor và post. Không fetch-join collection (post.images):
+     * với Slice/Pageable Hibernate sẽ phân trang trong bộ nhớ. Thumbnail được lấy bằng một query
+     * batch riêng (PostImageRepository#findThumbnailsByPostIds).
      */
-    @EntityGraph(attributePaths = {"actor", "post", "post.images"})
+    @EntityGraph(attributePaths = {"actor", "post"})
     @Query("SELECT n FROM Notification n WHERE n.recipient.username = :username ORDER BY n.createdAt DESC")
     Slice<Notification> findByRecipientUsernameOrderByCreatedAtDesc(
             @Param("username") String username, Pageable pageable);

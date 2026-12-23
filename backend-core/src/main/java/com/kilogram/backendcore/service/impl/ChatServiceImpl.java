@@ -6,6 +6,10 @@ import com.kilogram.backendcore.dto.chat.MessageDto;
 import com.kilogram.backendcore.entity.Conversation;
 import com.kilogram.backendcore.entity.Message;
 import com.kilogram.backendcore.entity.User;
+import com.kilogram.backendcore.exception.ForbiddenException;
+import com.kilogram.backendcore.exception.NotFoundException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.kilogram.backendcore.repository.ConversationRepository;
 import com.kilogram.backendcore.repository.MessageRepository;
 import com.kilogram.backendcore.repository.UserRepository;
@@ -32,7 +36,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional(readOnly = true)
     public Page<ConversationDto> getUserConversations(String currentUsername, Pageable pageable) {
         User currentUser = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         return conversationRepository.findUserConversations(currentUser.getId(), pageable)
                 .map(conversation -> mapToConversationDto(conversation, currentUser.getId()));
@@ -42,13 +46,13 @@ public class ChatServiceImpl implements ChatService {
     @Transactional(readOnly = true)
     public Page<MessageDto> getConversationMessages(String conversationId, String currentUsername, Pageable pageable) {
         User currentUser = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new RuntimeException("Conversation not found"));
+                .orElseThrow(() -> new NotFoundException("Conversation not found"));
                 
         if (!conversation.getUser1().getId().equals(currentUser.getId()) && !conversation.getUser2().getId().equals(currentUser.getId())) {
-            throw new RuntimeException("Unauthorized to access this conversation");
+            throw new ForbiddenException("Unauthorized to access this conversation");
         }
 
         return messageRepository.findByConversationIdOrderByCreatedAtDesc(conversationId, pageable)
@@ -59,9 +63,10 @@ public class ChatServiceImpl implements ChatService {
     @Transactional
     public MessageDto sendMessage(String currentUsername, ChatSendRequestDto request) {
         User sender = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("Sender not found"));
+                .orElseThrow(() -> new NotFoundException("Sender not found"));
         User receiver = userRepository.findById(request.getReceiverId())
-                .orElseThrow(() -> new RuntimeException("Receiver not found"));
+                .filter(User::isActive)
+                .orElseThrow(() -> new NotFoundException("Receiver not found"));
 
         Conversation conversation = conversationRepository.findConversationBetweenUsers(sender.getId(), request.getReceiverId())
                 .orElseGet(() -> {
@@ -73,6 +78,10 @@ public class ChatServiceImpl implements ChatService {
                     initConv.ensureUserOrder();
                     return conversationRepository.save(initConv);
                 });
+
+        // Serialise senders of one conversation: the message insert takes a shared FK lock on the
+        // conversation row and the last-message update upgrades it (deadlock without this lock).
+        conversationRepository.lockById(conversation.getId());
 
         Message message = Message.builder()
                 .conversation(conversation)
@@ -88,8 +97,7 @@ public class ChatServiceImpl implements ChatService {
 
         MessageDto messageDto = mapToMessageDto(savedMessage);
 
-        messagingTemplate.convertAndSendToUser(receiver.getUsername(), "/topic/messages", messageDto);
-        messagingTemplate.convertAndSendToUser(sender.getUsername(), "/topic/messages", messageDto);
+        pushAfterCommit(receiver.getUsername(), sender.getUsername(), messageDto);
 
         return messageDto;
     }
@@ -124,9 +132,9 @@ public class ChatServiceImpl implements ChatService {
     @Transactional
     public ConversationDto getConversationWithUser(String currentUsername, String partnerUsername) {
         User currentUser = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("Current user not found"));
+                .orElseThrow(() -> new NotFoundException("Current user not found"));
         User partner = userRepository.findByUsernameAndIsActiveTrue(partnerUsername)
-                .orElseThrow(() -> new RuntimeException("Partner user not found or inactive"));
+                .orElseThrow(() -> new NotFoundException("Partner user not found or inactive"));
 
         Conversation conversation = conversationRepository.findConversationBetweenUsers(currentUser.getId(), partner.getId())
                 .orElseGet(() -> {
@@ -140,5 +148,23 @@ public class ChatServiceImpl implements ChatService {
                 });
 
         return mapToConversationDto(conversation, currentUser.getId());
+    }
+
+    /** Clients must never receive a message that is not (or will never be) in the database. */
+    private void pushAfterCommit(String receiver, String sender, MessageDto dto) {
+        Runnable push = () -> {
+            messagingTemplate.convertAndSendToUser(receiver, "/topic/messages", dto);
+            messagingTemplate.convertAndSendToUser(sender, "/topic/messages", dto);
+        };
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            push.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                push.run();
+            }
+        });
     }
 }

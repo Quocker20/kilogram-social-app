@@ -2,6 +2,8 @@ package com.kilogram.backendcore.controller;
 
 import com.kilogram.backendcore.dto.response.UserResponse;
 import com.kilogram.backendcore.service.LikeService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Slice;
@@ -39,8 +41,8 @@ public class LikeController {
     @GetMapping
     public ResponseEntity<Slice<UserResponse>> getPostLikers(
             @PathVariable String postId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         log.info("REST request to get likers for post: {}", postId);
         return ResponseEntity.ok(likeService.getPostLikers(postId, page, size));
     }

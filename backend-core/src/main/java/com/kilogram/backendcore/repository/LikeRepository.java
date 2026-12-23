@@ -21,6 +21,17 @@ public interface LikeRepository extends JpaRepository<Like, Like.LikeId> {
     @Query("DELETE FROM Like l WHERE l.post.id = :postId AND l.user.id = :userId")
     void deleteByPostIdAndUserId(@Param("postId") String postId, @Param("userId") String userId);
 
+    /** Atomic idempotent like. Returns 1 if a row was inserted, 0 if the like already existed. */
+    @Modifying
+    @Query(value = "INSERT IGNORE INTO likes(post_id, user_id, created_at) VALUES (:postId, :userId, NOW())",
+            nativeQuery = true)
+    int insertIgnore(@Param("postId") String postId, @Param("userId") String userId);
+
+    /** Returns the number of deleted rows (1 = unliked, 0 = was not liked). */
+    @Modifying
+    @Query("DELETE FROM Like l WHERE l.post.id = :postId AND l.user.id = :userId")
+    int deleteLike(@Param("postId") String postId, @Param("userId") String userId);
+
     @Query("SELECT l.user FROM Like l WHERE l.post.id = :postId AND l.user.isActive = true")
     Slice<User> findLikersByPostId(@Param("postId") String postId, Pageable pageable);
 

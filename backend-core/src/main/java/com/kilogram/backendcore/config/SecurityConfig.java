@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.kilogram.backendcore.repository.UserRepository;
 import com.kilogram.backendcore.security.CustomUserDetailsService;
+import com.kilogram.backendcore.security.JsonSecurityErrorHandler;
 import com.kilogram.backendcore.security.JwtAuthenticationFilter;
 import com.kilogram.backendcore.security.ReactivatingAuthenticationProvider;
 
@@ -29,6 +30,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService customUserDetailsService;
     private final UserRepository userRepository;
+    private final JsonSecurityErrorHandler jsonSecurityErrorHandler;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -56,6 +58,9 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(jsonSecurityErrorHandler)
+                        .accessDeniedHandler(jsonSecurityErrorHandler))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/users/register", "/api/users/login").permitAll()

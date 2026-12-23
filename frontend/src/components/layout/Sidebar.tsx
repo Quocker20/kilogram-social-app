@@ -27,7 +27,7 @@ export default function Sidebar() {
         <Link to="/" className="flex items-center cursor-pointer hover:opacity-80 transition-opacity">
           <h1 className="hidden font-serif text-2xl font-bold italic xl:block">Kilogram</h1>
           <div className="block xl:hidden">
-            <img src="/logo.svg" alt="K" className="h-8 w-8 object-contain" onError={(e) => (e.currentTarget.src = '/logo.png')} />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="K" className="h-8 w-8 object-contain" onError={(e) => (e.currentTarget.src = `${import.meta.env.BASE_URL}logo.png`)} />
           </div>
         </Link>
       </div>
@@ -74,7 +74,7 @@ export default function Sidebar() {
 
       <button
         onClick={() => logout()}
-        className="mt-auto w-full px-4 py-3 text-center text-xs font-light text-gray-400 transition-colors hover:text-gray-600 xl:text-left xl:text-sm xl:pl-[58px]"
+        className="mt-auto w-full px-4 py-3 text-center text-xs font-light text-gray-500 transition-colors hover:text-gray-600 xl:text-left xl:text-sm xl:pl-[58px]"
       >
         Đăng xuất
       </button>

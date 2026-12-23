@@ -9,14 +9,17 @@ import com.kilogram.backendcore.entity.Notification.NotificationType;
 import com.kilogram.backendcore.entity.Post;
 import com.kilogram.backendcore.entity.User;
 import com.kilogram.backendcore.entity.UserInteraction;
+import com.kilogram.backendcore.event.NotificationRequestedEvent;
+import com.kilogram.backendcore.exception.ForbiddenException;
+import com.kilogram.backendcore.exception.NotFoundException;
 import com.kilogram.backendcore.repository.CommentRepository;
 import com.kilogram.backendcore.repository.PostRepository;
 import com.kilogram.backendcore.repository.UserInteractionRepository;
 import com.kilogram.backendcore.repository.UserRepository;
 import com.kilogram.backendcore.service.CommentService;
-import com.kilogram.backendcore.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -31,13 +34,15 @@ public class CommentServiceImpl implements CommentService {
     private final PostRepository postRepository;
     private final UserRepository userRepository;
     private final UserInteractionRepository userInteractionRepository;
-    private final NotificationService notificationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
     public CommentResponse createComment(String currentUsername, String postId, CommentCreateRequest request) {
         User user = userRepository.findByUsername(currentUsername)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
+
+        requireActivePost(postId);
 
         // Use Proxy to avoid unnecessary SELECT query on Post table
         Post postProxy = postRepository.getReferenceById(postId);
@@ -51,9 +56,10 @@ public class CommentServiceImpl implements CommentService {
         Comment savedComment = commentRepository.save(comment);
         postRepository.incrementCommentCount(postId);
 
-        // Notify the post owner
+        // Notify the post owner (handled after commit, asynchronously)
         postRepository.findOwnerUsernameById(postId).ifPresent(ownerUsername ->
-                notificationService.createAndSend(currentUsername, ownerUsername, NotificationType.COMMENT, postId));
+                eventPublisher.publishEvent(
+                        new NotificationRequestedEvent(currentUsername, ownerUsername, NotificationType.COMMENT, postId)));
 
         logInteraction(user, postProxy, UserInteraction.InteractionType.COMMENT);
 
@@ -64,14 +70,14 @@ public class CommentServiceImpl implements CommentService {
     @Transactional
     public void deleteComment(String currentUsername, String commentId) {
         Comment comment = commentRepository.findWithDetailsById(commentId)
-                .orElseThrow(() -> new RuntimeException("Comment not found"));
+                .orElseThrow(() -> new NotFoundException("Comment not found"));
 
         // Double Authorization Check: Comment Owner OR Post Owner
         boolean isCommentOwner = comment.getUser().getUsername().equals(currentUsername);
         boolean isPostOwner = comment.getPost().getUser().getUsername().equals(currentUsername);
 
         if (!isCommentOwner && !isPostOwner) {
-            throw new RuntimeException("Access denied: You cannot delete this comment");
+            throw new ForbiddenException("Access denied: You cannot delete this comment");
         }
 
         commentRepository.delete(comment);
@@ -83,12 +89,16 @@ public class CommentServiceImpl implements CommentService {
     @Override
     @Transactional(readOnly = true)
     public Slice<CommentResponse> getPostComments(String postId, int page, int size) {
-        if (!postRepository.existsById(postId)) {
-            throw new RuntimeException("Post not found");
-        }
+        requireActivePost(postId);
 
         return commentRepository.findByPostIdAndUserIsActiveTrueOrderByCreatedAtAsc(postId, PageRequest.of(page, size))
                 .map(this::mapToResponse);
+    }
+
+    private void requireActivePost(String postId) {
+        if (!postRepository.existsActiveById(postId)) {
+            throw new NotFoundException("Post not found");
+        }
     }
 
     private CommentResponse mapToResponse(Comment comment) {
@@ -120,11 +130,11 @@ public class CommentServiceImpl implements CommentService {
     public CommentResponse updateComment(String currentUsername, String commentId, CommentUpdateRequest request) {
         // We only need the comment and its author to check ownership
         Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new RuntimeException("Comment not found"));
+                .orElseThrow(() -> new NotFoundException("Comment not found"));
 
         // Authorization: STRICTLY only the owner can edit
         if (!comment.getUser().getUsername().equals(currentUsername)) {
-            throw new RuntimeException("Access denied: You can only edit your own comments");
+            throw new ForbiddenException("Access denied: You can only edit your own comments");
         }
 
         // Update content

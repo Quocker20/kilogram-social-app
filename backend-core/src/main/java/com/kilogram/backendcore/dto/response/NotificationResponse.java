@@ -1,5 +1,6 @@
 package com.kilogram.backendcore.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -30,4 +31,10 @@ public class NotificationResponse {
     private boolean isRead;
 
     private LocalDateTime createdAt;
+
+    // Lombok's default getter would serialise this as "read"; the frontend expects "isRead".
+    @JsonProperty("isRead")
+    public boolean isRead() {
+        return isRead;
+    }
 }

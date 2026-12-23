@@ -18,4 +18,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Stri
 
     @Query("SELECT c FROM Conversation c WHERE c.user1.id = :userId OR c.user2.id = :userId ORDER BY c.lastMessageAt DESC")
     Page<Conversation> findUserConversations(@Param("userId") String userId, Pageable pageable);
+
+    /** Row lock: taken before inserting a message so concurrent senders cannot deadlock on the FK share lock. */
+    @Query(value = "SELECT id FROM conversations WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<String> lockById(@Param("id") String id);
 }

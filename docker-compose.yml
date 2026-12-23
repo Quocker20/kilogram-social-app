@@ -4,14 +4,17 @@ services:
     container_name: kilogram-mysql
     restart: always
     env_file:
-      - .env
+      - ${ENV_FILE:-.env}
     environment:
       MYSQL_DATABASE: kilogram_db
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-REDACTED}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - kilogram_db_data:/var/lib/mysql
+      # Applied only when the data volume is empty (first start).
+      - ./backend-core/src/main/resources/database/v4_final_database.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./backend-core/src/main/resources/database/v5_security_hardening.sql:/docker-entrypoint-initdb.d/2-hardening.sql:ro
     networks:
       - kilogram-network
     healthcheck:
@@ -24,10 +27,54 @@ services:
     image: redis:7-alpine
     container_name: kilogram-redis
     restart: always
+    command: ["sh", "-c", "exec redis-server ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - kilogram_redis_data:/data
+    networks:
+      - kilogram-network
+
+  # Application containers: docker compose --profile app up -d --build
+  backend:
+    profiles: ["app"]
+    build: ./backend-core
+    env_file: ["${ENV_FILE:-.env}"]
+    environment:
+      DB_HOST: mysql-db
+      DB_PORT: 3306
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AI_SERVICE_URL: http://ai-service:8001
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - kilogram-network
+
+  ai-service:
+    profiles: ["app"]
+    build: ./ai-service
+    env_file: ["${ENV_FILE:-.env}"]
+    environment:
+      AI_HOST: 0.0.0.0
+      AI_DATABASE_URL: ${AI_DATABASE_URL_DOCKER:-mysql+mysqlconnector://root:${DB_PASSWORD}@mysql-db:3306/kilogram_db}
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - kilogram-network
+
+  frontend:
+    profiles: ["app"]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on: [backend]
     networks:
       - kilogram-network
 

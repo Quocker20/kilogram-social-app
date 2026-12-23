@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @Service
@@ -22,7 +23,11 @@ public class CloudinaryImageServiceImpl implements ImageService {
     public Map<String, String> uploadImage(MultipartFile file) {
         try {
             log.info("Uploading image to Cloudinary: {}", file.getOriginalFilename());
-            Map<?, ?> uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
+            byte[] content = file.getBytes();
+            if (!isImage(content)) {
+                throw new IllegalArgumentException("Only JPEG, PNG, GIF or WebP image files are accepted");
+            }
+            Map<?, ?> uploadResult = cloudinary.uploader().upload(content, ObjectUtils.asMap(
                     "folder", "kilogram_posts"
             ));
 
@@ -34,6 +39,15 @@ public class CloudinaryImageServiceImpl implements ImageService {
             log.error("Failed to upload image to Cloudinary", e);
             throw new RuntimeException("Image upload failed due to cloud service error");
         }
+    }
+
+    /** Checks the file signature: the client-supplied name and content type cannot be trusted. */
+    public static boolean isImage(byte[] content) {
+        String head = new String(content, 0, Math.min(content.length, 12), StandardCharsets.ISO_8859_1);
+        return head.startsWith("\u00FF\u00D8\u00FF")
+                || head.startsWith("\u0089PNG")
+                || head.startsWith("GIF8")
+                || (head.startsWith("RIFF") && head.startsWith("WEBP", 8));
     }
 
     @Override

@@ -113,6 +113,7 @@ export default function PostCard({ post }: PostCardProps) {
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label="Tùy chọn bài viết"
             className="text-gray-500 hover:text-gray-700 p-1"
           >
             <MoreHorizontal size={20} />
@@ -149,16 +150,16 @@ export default function PostCard({ post }: PostCardProps) {
             <img
               src={post.images[currentImageIndex].imageUrl}
               alt={`Post content ${currentImageIndex + 1}`}
-              className="max-h-[600px] w-full object-contain transition-opacity duration-300"
+              className="aspect-square max-h-[600px] w-full object-contain transition-opacity duration-300"
               onDoubleClick={handleLike}
             />
             {hasMultipleImages && currentImageIndex > 0 && (
-              <button onClick={handlePrevImage} className="absolute left-2 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/80 p-1 text-black shadow-sm transition-colors hover:bg-white">
+              <button aria-label="Ảnh trước" onClick={handlePrevImage} className="absolute left-2 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/80 p-1 text-black shadow-sm transition-colors hover:bg-white">
                 <ChevronLeft size={20} />
               </button>
             )}
             {hasMultipleImages && currentImageIndex < post.images.length - 1 && (
-              <button onClick={handleNextImage} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/80 p-1 text-black shadow-sm transition-colors hover:bg-white">
+              <button aria-label="Ảnh sau" onClick={handleNextImage} className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center justify-center rounded-full bg-white/80 p-1 text-black shadow-sm transition-colors hover:bg-white">
                 <ChevronRight size={20} />
               </button>
             )}
@@ -175,14 +176,14 @@ export default function PostCard({ post }: PostCardProps) {
 
       <div className="flex items-center justify-between px-4 pb-2 pt-4">
         <div className="flex items-center space-x-4">
-          <button onClick={handleLike} disabled={isLiking}>
+          <button onClick={handleLike} disabled={isLiking} aria-label={isLiked ? 'Bỏ thích' : 'Thích'} aria-pressed={isLiked}>
             <Heart size={24} className={isLiked ? 'fill-red-500 text-red-500' : 'text-gray-900'} />
           </button>
-          <button className="transition-transform hover:scale-110">
+          <button aria-label="Bình luận" className="transition-transform hover:scale-110">
             <MessageCircle size={24} className="text-gray-900" />
           </button>
         </div>
-        <button className="transition-transform hover:scale-110">
+        <button aria-label="Lưu bài viết" className="transition-transform hover:scale-110">
           <Bookmark size={24} className="text-gray-900" />
         </button>
       </div>
@@ -190,7 +191,7 @@ export default function PostCard({ post }: PostCardProps) {
       <div className="px-4 pb-4">
         <button
           onClick={() => setIsLikersModalOpen(true)}
-          className="mb-1 text-sm font-semibold text-gray-900 hover:opacity-70 focus:outline-none"
+          className="mb-1 min-h-6 text-sm font-semibold text-gray-900 hover:opacity-70 focus:outline-none"
         >
           {likeCount.toLocaleString()} likes
         </button>
