@@ -132,7 +132,7 @@ def calculate_trending_score(like_count, comment_count, created_at, gravity=1.8)
     if age_hours < 0:
         age_hours = 0
         
-    score = (like_count + (comment_count * 2.0) - 1.0) / ((age_hours + 2.0) ** gravity)
+    score = (like_count + (comment_count * 2.0) + 1.0) / ((age_hours + 2.0) ** gravity)
     return score
 
 def min_max_scale(arr):
