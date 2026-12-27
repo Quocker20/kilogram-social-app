@@ -141,3 +141,10 @@ def test_get_recommendations_untrained_is_trending_only(restore_model):
                               "post_index": None, "is_trained": False}
     cands = [Cand(i, i, 0, 5) for i in range(5)]
     assert ml_pipeline.get_recommendations("u1", cands, 3) == ["p04", "p03", "p02"]
+
+
+def test_newer_post_without_engagement_ranks_above_older():
+    now = datetime.datetime.utcnow()
+    newer = ml_pipeline.calculate_trending_score(0, 0, now)
+    older = ml_pipeline.calculate_trending_score(0, 0, now - datetime.timedelta(days=1))
+    assert newer > older > 0
